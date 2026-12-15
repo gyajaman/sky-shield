@@ -50,11 +50,11 @@ function missing(){let n=0;for(const b of buildings)n+=b.max-b.hp;for(const p of
 const repairCost=()=>missing()*25;
 
 function resize(){const iw=window.innerWidth,ih=window.innerHeight;const tg=iw>ih?200:125;S=Math.max(2,Math.floor(Math.min(iw,ih)/tg));W=Math.ceil(iw/S);H=Math.ceil(ih/S);cv.width=W;cv.height=H;cv.style.width=W*S+'px';cv.style.height=H*S+'px';ctx.imageSmoothingEnabled=false;GY=H-12;layoutPads();makeBg();initAmbient()}
-function layoutPads(){const n=8;const old={1:[],2:[],3:[]};for(const p of pads)if(p.t)old[p.tier].push(p.t);pads=[];const h2=Math.max(28,Math.round(H*0.14)),h3=Math.max(50,Math.round(H*0.25)),n2=5;
+function layoutPads(){const n=8;const old={1:[],2:[],3:[]};for(const p of pads)old[p.tier].push(p.t);pads=[];const h2=Math.max(28,Math.round(H*0.14)),h3=Math.max(50,Math.round(H*0.25)),n2=5;
  for(let i=0;i<n;i++)pads.push({x:Math.round((i+0.5)*W/n),y:GY,tier:1,t:null});
  for(let i=0;i<n2;i++)pads.push({x:Math.round((i+0.5)*W/n2),y:GY-h2,tier:2,t:null});
  for(let i=0;i<n2;i++)pads.push({x:Math.round((i+0.5)*W/n2),y:GY-h3,tier:3,t:null});
- for(const k of[1,2,3]){const ps=pads.filter(p=>p.tier===k);old[k].forEach((t,i)=>{if(ps[i])ps[i].t=t})}if(selPad>=pads.length)selPad=-1}
+ for(const k of[1,2,3]){const ps=pads.filter(p=>p.tier===k);old[k].forEach((t,i)=>{if(ps[i])ps[i].t=t||null})}if(selPad>=pads.length)selPad=-1}
 function makeBg(){bg.width=W;bg.height=H;const g=bctx;const SKY=['#07030f','#0b0518','#100722','#170a2e','#200c3a','#2c0f47','#3c1153','#53145d','#6e1863','#8e1d66','#b0246a'];const bh=GY/SKY.length;
  for(let i=0;i<SKY.length;i++){g.fillStyle=SKY[i];g.fillRect(0,Math.floor(i*bh),W,Math.ceil(bh)+1);if(i<SKY.length-1){g.fillStyle=SKY[i+1];const yy=Math.floor((i+1)*bh)-2;for(let x=0;x<W;x+=2){g.fillRect(x,yy,1,1);g.fillRect(x+1,yy+1,1,1)}}}
  stars=[];const ns=Math.floor(W*GY/170);for(let i=0;i<ns;i++){const x=ri(0,W),y=ri(0,GY*0.45),b=Math.random();g.fillStyle=b>0.9?'#ffffff':b>0.6?'#b9a6ff':'#4a3a7a';g.fillRect(x,y,1,1);if(b>0.94)stars.push({x,y,p:Math.random()*6})}
@@ -107,7 +107,7 @@ function impact(m){m.dead=true;const d=MT[m.type],r=m.type==='heavy'?10:6;addBla
  for(let i=0;i<pads.length;i++){const p=pads[i];if(p.t&&Math.hypot(p.x-m.x,p.y-3-m.y)<r+2){p.t.hp-=d.dmg;if(p.t.hp<=0){p.t=null;addBlast(p.x,p.y-3,8,0);burst(p.x,p.y-3,15,'debris');flash('DEFENSE LOST',C.mg)}}}
  if(integrity()<=0)gameOver()}
 function tapFire(x,y){if(tapCd>0)return;tapCd=tapCool();const r=tapR();addBlast(x,y,r,1);areaDamage(x,y,r,tapDmg());snd('tap')}
-function useEmp(){if(emp<=0||state!=='wave'||paused)return;emp--;flashT=0.4;blasts.push({x:W/2,y:GY,r:Math.hypot(W,H),k:0,ring:true,t:0,life:0.6});for(const m of missiles)if(!m.dead&&!m.demoY){if(m.type==='boss')damage(m,m.max*0.25);else killMissile(m)}snd('emp')}
+function useEmp(){if(emp<=0||state!=='wave'||paused)return;emp--;flashT=0.4;blasts.push({x:W/2,y:GY,r:Math.hypot(W,H),k:0,ring:true,t:0,life:0.6});let bo=false;for(const m of missiles)if(!m.dead&&!m.demoY){if(m.type==='boss')bo=true;else killMissile(m)}if(bo)flash('MOTHERSHIP SHIELDED',C.mg,'EMP HAS NO EFFECT ON IT');snd('emp')}
 function findTarget(x,y,range,need){let b=null,bs=-1e9;const r2=range*range;for(const m of missiles){if(m.dead||m.y<2||m.demoY)continue;if(m.type==='stealth'&&m.y<GY-CLOAK)continue;if(need&&m.hp-m.res<=0)continue;if(!inR(x,y,m,range))continue;const s=m.type==='boss'?-50:m.y+(m.type==='heavy'?8:0)+(m.type==='split'?6:0);if(s>bs){bs=s;b=m}}return b}
 function nearest(x,y){let b=null,bd=1e9;for(const m of missiles){if(m.dead||m.demoY||(m.type==='stealth'&&m.y<GY-CLOAK))continue;const d=(m.x-x)**2+(m.y-y)**2;if(d<bd){bd=d;b=m}}return b}
 function lead(sx,sy,m,spd){const dx=m.x-sx,dy=m.y-sy,a=m.vx*m.vx+m.vy*m.vy-spd*spd,b=2*(dx*m.vx+dy*m.vy),c=dx*dx+dy*dy;const disc=b*b-4*a*c;if(disc<0||Math.abs(a)<1e-6)return[m.x,m.y];const s=Math.sqrt(disc),t=Math.max((-b-s)/(2*a),(-b+s)/(2*a));if(!(t>0))return[m.x,m.y];return[m.x+m.vx*t,m.y+m.vy*t]}
@@ -210,7 +210,6 @@ function hud(){ctx.globalAlpha=0.9;rect(0,0,W,24,C.ink);ctx.globalAlpha=1;rect(0
 function shopItems(){const it=[];for(const id of['gun','sam','dome','laser']){const T=TD[id];it.push({n:T.name,s:'$'+T.cost,ico:id,nc:T.col,dis:money<T.cost,sel:placing===id,fn:()=>{placing=placing===id?null:id;selPad=-1},dfn:()=>flash('NOT ENOUGH CASH',C.mg)})}
  it.push({n:'EMP x'+emp,s:emp>=3?'MAX':'$250',nc:C.pk,dis:emp>=3||money<250,fn:()=>{money-=250;emp++;snd('build')},dfn:()=>flash(emp>=3?'EMP FULL (3 MAX)':'NOT ENOUGH CASH',C.mg)});
  {const need=tierLv===1?5:10,tc=tierLv===1?800:2000,mx=tierLv>=3,lock=wave<need;it.push({n:mx?'TIERS':'TIER '+(tierLv+1),s:mx?'MAX':lock?'WAVE '+need:'$'+tc,nc:C.yl,dis:mx||lock||money<tc,fn:()=>{money-=tc;tierLv++;flash('TIER '+tierLv+' BUILT',C.gn,'NEW SLOTS ON THE TOWERS');snd('build')},dfn:()=>flash(mx?'ALL TIERS BUILT':lock?'UNLOCKS AT WAVE '+need:'NOT ENOUGH CASH',C.mg)})}
- const rc=repairCost();it.push({n:'REPAIR',s:rc?'$'+rc:'OK',nc:C.gn,dis:!rc||money<rc,fn:()=>{money-=rc;for(const b of buildings)b.hp=b.max;for(const p of pads)if(p.t)p.t.hp=3;flash('CITY REPAIRED',C.gn);snd('build')},dfn:()=>flash(rc?'NOT ENOUGH CASH':'NOTHING TO REPAIR',C.mg)});
  it.push({n:'RADAR '+radarLv,s:radarLv>=3?'MAX':'$'+radarCost(),nc:C.pu,dis:radarLv>=3||money<radarCost(),fn:()=>{money-=radarCost();radarLv++;flash('RADAR: +12% RANGE',C.cy);snd('build')},dfn:()=>flash(radarLv>=3?'RADAR IS MAXED':'NOT ENOUGH CASH',C.mg)});return it}
 function drawShop(){const items=shopItems(),cols=W>=380?5:W>=250?4:3,gap=3,px=4,bw=Math.floor((W-px*2-gap*(cols-1))/cols),bh=17,rows=Math.ceil(items.length/cols);
  const top=25,gy=top+4,iy=gy+rows*(bh+gap)+1,itl=intel(),sy=iy+23+(itl?10:0),bot=sy+19;shopBot=bot;ctx.globalAlpha=0.9;rect(0,top,W,bot-top,C.ink);ctx.globalAlpha=1;rect(0,bot,W,1,C.cy);glowRect(0,bot,W,1,C.cy,0.25);
